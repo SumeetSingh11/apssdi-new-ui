@@ -8,7 +8,7 @@ import {
     Minimize, Activity, Zap, Image, Upload, FolderOpen, ArrowLeft,
     AlignLeft, AlignRight, Database as DbIcon, ArrowRightLeft, Split,
     Expand, Shrink, Equal, BoxSelect, Sparkles, GitBranch, History,
-    Ruler, Target, Palette, Type, Grid3X3, MousePointer2, Gauge, FileDigit
+    Ruler, Target, Palette, Type, Grid3X3, MousePointer2, Gauge, FileDigit, Minus
 } from 'lucide-react';
 
 // --- Shared Data ---
@@ -139,19 +139,38 @@ const CatalogContent = ({ onSelectItem, selectionMode, onBack }) => {
                 </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
-                <div className="input-wrapper" style={{ padding: '4px 12px', borderRadius: '12px' }}>
-                    <select style={{ border: 'none', background: 'transparent', width: '100%', outline: 'none', fontSize: '0.85rem', fontWeight: 700 }}>
-                        <option>Department Wise</option>
-                        <option>Theme Wise</option>
-                    </select>
+            <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
+                <div style={{ flex: 1, background: '#f8fafc', padding: '12px', borderRadius: '16px', display: 'flex', gap: '8px' }}>
+                    {['Dept', 'Theme'].map(tab => (
+                        <button
+                            key={tab}
+                            style={{
+                                flex: 1, padding: '8px', border: 'none', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 800,
+                                background: tab === 'Dept' ? 'white' : 'transparent',
+                                color: tab === 'Dept' ? '#2563eb' : '#64748b',
+                                boxShadow: tab === 'Dept' ? '0 4px 10px rgba(0,0,0,0.05)' : 'none',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            {tab}
+                        </button>
+                    ))}
                 </div>
-                <div className="input-wrapper" style={{ padding: '4px 12px', borderRadius: '12px' }}>
-                    <select style={{ border: 'none', background: 'transparent', width: '100%', outline: 'none', fontSize: '0.85rem', fontWeight: 700 }}>
-                        <option>All Types</option>
-                        <option>Vector Only</option>
-                        <option>Raster Only</option>
-                    </select>
+                <div style={{ flex: 1, background: '#f8fafc', padding: '12px', borderRadius: '16px', display: 'flex', gap: '8px' }}>
+                    {['All', 'Vec', 'Ras'].map(tab => (
+                        <button
+                            key={tab}
+                            style={{
+                                flex: 1, padding: '8px', border: 'none', borderRadius: '10px', fontSize: '0.75rem', fontWeight: 800,
+                                background: tab === 'All' ? 'white' : 'transparent',
+                                color: tab === 'All' ? '#2563eb' : '#64748b',
+                                boxShadow: tab === 'All' ? '0 4px 10px rgba(0,0,0,0.05)' : 'none',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            {tab}
+                        </button>
+                    ))}
                 </div>
             </div>
 
@@ -187,14 +206,12 @@ const CatalogContent = ({ onSelectItem, selectionMode, onBack }) => {
 };
 
 // 3. Geoprocessing Panel Hub & Forms
-const GeoprocessingContent = () => {
-    const [view, setView] = useState('main'); // main, vector, raster
+const GeoprocessingContent = ({ inputDataset, maskDataset, onEnterSelectionMode }) => {
+    const [view, setView] = useState('main'); // main, vector, raster, form
     const [activeTool, setActiveTool] = useState(null);
 
     // Form states
     const [outputName, setOutputName] = useState('');
-    const [inputDataset, setInputDataset] = useState('');
-    const [maskDataset, setMaskDataset] = useState('');
     const [distance, setDistance] = useState('100');
     const [tolerance, setTolerance] = useState('100');
     const [level, setLevel] = useState('2');
@@ -206,8 +223,14 @@ const GeoprocessingContent = () => {
 
     const resetForm = () => {
         setOutputName('');
-        setInputDataset('');
-        setMaskDataset('');
+        setDistance('100');
+        setTolerance('100');
+        setLevel('2');
+        setResolution('');
+        setQuadsegs('');
+        setCapsStyle('round');
+        setJoinStyle('round');
+        setMitreLimit('5');
     };
 
     const handleToolSelect = (tool) => {
@@ -257,7 +280,7 @@ const GeoprocessingContent = () => {
     // Dynamic Tool Forms
     return (
         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            <button onClick={() => setView(activeTool.includes('raster') ? 'raster' : 'vector')} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f1f5f9', border: 'none', padding: '10px 16px', borderRadius: '14px', cursor: 'pointer', fontWeight: 700, color: '#475569', width: 'fit-content' }}>
+            <button onClick={() => setView(activeTool === 'Clip raster' || activeTool === 'Image resampling' ? 'raster' : 'vector')} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f1f5f9', border: 'none', padding: '10px 16px', borderRadius: '14px', cursor: 'pointer', fontWeight: 700, color: '#475569', width: 'fit-content' }}>
                 <ArrowLeft size={16} /> Back to Tools
             </button>
 
@@ -287,15 +310,21 @@ const GeoprocessingContent = () => {
                 {/* 2. Select Input (Vector or Raster) */}
                 <div className="form-group">
                     <label>
-                        {activeTool.includes('raster') ? <Grid3X3 size={16} color="#3b82f6" /> : <Layers size={16} color="#3b82f6" />}
-                        {activeTool.includes('raster') ? ' Select Raster Dataset' : ' Select Vector'}
+                        {activeTool === 'Clip raster' || activeTool === 'Image resampling' ? <Grid3X3 size={16} color="#3b82f6" /> : <Layers size={16} color="#3b82f6" />}
+                        {activeTool === 'Clip raster' ? ' Select Raster' :
+                            activeTool === 'Image resampling' ? ' Select Raster Dataset' :
+                                ' Select Vector'}
                     </label>
-                    <button className={`input-wrapper ${inputDataset ? 'selected' : ''}`} style={{ width: '100%', cursor: 'pointer', background: 'transparent', border: 'none' }}>
+                    <button
+                        className={`input-wrapper ${inputDataset ? 'selected' : ''}`}
+                        style={{ width: '100%', cursor: 'pointer', background: 'transparent', border: 'none' }}
+                        onClick={() => onEnterSelectionMode('gp-input')}
+                    >
                         <div className="input-icon" style={{ background: inputDataset ? '#2563eb' : '', color: inputDataset ? 'white' : '' }}>
-                            {activeTool.includes('raster') ? <Grid3X3 size={20} /> : <BoxSelect size={20} />}
+                            {activeTool === 'Clip raster' || activeTool === 'Image resampling' ? <Grid3X3 size={20} /> : <BoxSelect size={20} />}
                         </div>
-                        <div style={{ flex: 1, padding: '0 16px', fontSize: '0.95rem', fontWeight: 700, color: inputDataset ? '#0f172a' : '#cbd5e1', textAlign: 'left' }}>
-                            {inputDataset || (activeTool.includes('raster') ? 'Choose imaging data...' : 'Select geometry layer...')}
+                        <div style={{ flex: 1, padding: '0 16px', fontSize: '0.95rem', fontWeight: 700, color: inputDataset ? '#0f172a' : '#cbd5e1', textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {inputDataset || (activeTool === 'Clip raster' || activeTool === 'Image resampling' ? 'Choose imaging data...' : 'Select geometry layer...')}
                         </div>
                         <ChevronRight size={18} color="#cbd5e1" />
                     </button>
@@ -311,39 +340,45 @@ const GeoprocessingContent = () => {
                                 <input type="number" className="form-input" value={distance} onChange={(e) => setDistance(e.target.value)} />
                             </div>
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '20px' }}>
                             <div className="form-group">
-                                <label><Target size={14} color="#3b82f6" /> Resolution (m)</label>
-                                <div className="input-wrapper" style={{ padding: '4px' }}>
+                                <label><Target size={16} color="#3b82f6" /> Resolution (m)</label>
+                                <div className="input-wrapper">
+                                    <div className="input-icon"><Settings size={20} /></div>
                                     <input type="text" className="form-input" placeholder="Value..." value={resolution} onChange={(e) => setResolution(e.target.value)} />
                                 </div>
                             </div>
                             <div className="form-group">
-                                <label><MousePointer2 size={14} color="#3b82f6" /> Quadsegs</label>
-                                <div className="input-wrapper" style={{ padding: '4px' }}>
+                                <label><MousePointer2 size={16} color="#3b82f6" /> Quadsegs</label>
+                                <div className="input-wrapper">
+                                    <div className="input-icon"><GitBranch size={20} /></div>
                                     <input type="text" className="form-input" placeholder="Segments..." value={quadsegs} onChange={(e) => setQuadsegs(e.target.value)} />
                                 </div>
                             </div>
                         </div>
-                        <div className="form-group">
-                            <label><Palette size={16} color="#3b82f6" /> Caps & Join Style</label>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                                <div className="input-wrapper" style={{ padding: '8px 12px', borderRadius: '16px' }}>
-                                    <select className="form-input" value={capsStyle} onChange={(e) => setCapsStyle(e.target.value)} style={{ padding: 0 }}>
-                                        <option value="round">Round Cap</option>
-                                        <option value="flat">Flat Cap</option>
-                                        <option value="square">Square Cap</option>
-                                    </select>
-                                </div>
-                                <div className="input-wrapper" style={{ padding: '8px 12px', borderRadius: '16px' }}>
-                                    <select className="form-input" value={joinStyle} onChange={(e) => setJoinStyle(e.target.value)} style={{ padding: 0 }}>
-                                        <option value="round">Round Join</option>
-                                        <option value="mitre">Mitre Join</option>
-                                        <option value="bevel">Bevel Join</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
+
+                        <IconSelector
+                            label={<><Palette size={16} color="#3b82f6" /> Caps Style</>}
+                            value={capsStyle}
+                            onChange={setCapsStyle}
+                            options={[
+                                { value: 'round', label: 'Round', icon: Target },
+                                { value: 'flat', label: 'Flat', icon: Minus },
+                                { value: 'square', label: 'Square', icon: BoxSelect },
+                            ]}
+                        />
+
+                        <IconSelector
+                            label={<><Palette size={16} color="#3b82f6" /> Join Style</>}
+                            value={joinStyle}
+                            onChange={setJoinStyle}
+                            options={[
+                                { value: 'round', label: 'Round', icon: Target },
+                                { value: 'mitre', label: 'Mitre', icon: Split },
+                                { value: 'bevel', label: 'Bevel', icon: Scissors },
+                            ]}
+                        />
+
                         <div className="form-group">
                             <label><Activity size={16} color="#3b82f6" /> Mitre limit</label>
                             <div className="input-wrapper">
@@ -354,12 +389,16 @@ const GeoprocessingContent = () => {
                     </div>
                 )}
 
-                {activeTool.includes('Clip') && (
+                {(activeTool === 'Clip vector' || activeTool === 'Clip raster') && (
                     <div className="form-group animate-fade-in">
                         <label><BoxSelect size={16} color="#3b82f6" /> Select mask layer</label>
-                        <button className={`input-wrapper ${maskDataset ? 'selected' : ''}`} style={{ width: '100%', cursor: 'pointer', background: 'transparent', border: 'none' }}>
+                        <button
+                            className={`input-wrapper ${maskDataset ? 'selected' : ''}`}
+                            style={{ width: '100%', cursor: 'pointer', background: 'transparent', border: 'none' }}
+                            onClick={() => onEnterSelectionMode('gp-mask')}
+                        >
                             <div className="input-icon" style={{ background: maskDataset ? '#2563eb' : '', color: maskDataset ? 'white' : '' }}><Maximize size={20} /></div>
-                            <div style={{ flex: 1, padding: '0 16px', fontSize: '0.95rem', fontWeight: 700, color: maskDataset ? '#0f172a' : '#cbd5e1', textAlign: 'left' }}>
+                            <div style={{ flex: 1, padding: '0 16px', fontSize: '0.95rem', fontWeight: 700, color: maskDataset ? '#0f172a' : '#cbd5e1', textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {maskDataset || 'Select clipping boundary...'}
                             </div>
                             <ChevronRight size={18} color="#cbd5e1" />
@@ -379,12 +418,11 @@ const GeoprocessingContent = () => {
 
                 {activeTool === 'Image resampling' && (
                     <div className="form-group animate-fade-in">
-                        <label><Gauge size={16} color="#3b82f6" /> Resampling Level</label>
+                        <label><Gauge size={16} color="#3b82f6" /> Level (level is integers and &gt; 0)</label>
                         <div className="input-wrapper">
                             <div className="input-icon"><FileDigit size={20} /></div>
                             <input type="number" className="form-input" value={level} min="1" onChange={(e) => setLevel(e.target.value)} />
                         </div>
-                        <p style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '8px' }}>Level must be an integer greater than 0</p>
                     </div>
                 )}
 
@@ -557,7 +595,9 @@ const MapToolsPanel = ({ activeTab, setActiveTab, onClose, onAddLayer, layers, p
     const [queryName, setQueryName] = useState('');
     const [targetDataset, setTargetDataset] = useState(null);
     const [joinDataset, setJoinDataset] = useState(null);
-    const [selectionMode, setSelectionMode] = useState(null); // 'target' | 'join' | null
+    const [gpInputDataset, setGpInputDataset] = useState(null);
+    const [gpMaskDataset, setGpMaskDataset] = useState(null);
+    const [selectionMode, setSelectionMode] = useState(null); // 'target' | 'join' | 'gp-input' | 'gp-mask' | null
     const [showAdvanced, setShowAdvanced] = useState(false);
     const [joinType, setJoinType] = useState('INNER JOIN');
     const [joinOp, setJoinOp] = useState('JOIN_ONE_TO_ONE');
@@ -572,10 +612,14 @@ const MapToolsPanel = ({ activeTab, setActiveTab, onClose, onAddLayer, layers, p
     };
 
     const handleSelectItemFromCatalog = (itemName) => {
+        const isGP = selectionMode?.startsWith('gp-');
         if (selectionMode === 'target') setTargetDataset(itemName);
         else if (selectionMode === 'join') setJoinDataset(itemName);
+        else if (selectionMode === 'gp-input') setGpInputDataset(itemName);
+        else if (selectionMode === 'gp-mask') setGpMaskDataset(itemName);
+
         setSelectionMode(null);
-        setActiveTab('query');
+        setActiveTab(isGP ? 'geoprocessing' : 'query');
     };
 
     const handleCreateQuery = () => {
@@ -600,34 +644,6 @@ const MapToolsPanel = ({ activeTab, setActiveTab, onClose, onAddLayer, layers, p
         }
     };
 
-    const getContent = () => {
-        switch (activeTab) {
-            case 'layers': return <LayersContent onAddLayer={onAddLayer} layers={layers} onEnterCatalog={() => setActiveTab('catalog')} />;
-            case 'catalog': return <CatalogContent onSelectItem={handleSelectItemFromCatalog} selectionMode={selectionMode} onBack={selectionMode ? () => setActiveTab('query') : null} />;
-            case 'geoprocessing': return <GeoprocessingContent />;
-            case 'query': return (
-                <QueryContent
-                    targetDataset={targetDataset}
-                    joinDataset={joinDataset}
-                    onEnterSelectionMode={handleEnterSelectionMode}
-                    queryName={queryName}
-                    setQueryName={setQueryName}
-                    showAdvanced={showAdvanced}
-                    setShowAdvanced={setShowAdvanced}
-                    joinType={joinType}
-                    setJoinType={setJoinType}
-                    joinOp={joinOp}
-                    setJoinOp={setJoinOp}
-                    matchOption={matchOption}
-                    setMatchOption={setMatchOption}
-                    onCreateQuery={handleCreateQuery}
-                    history={queryHistory}
-                />
-            );
-            default: return <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>Select a tool to begin</div>;
-        }
-    };
-
     if (!activeTab) return null;
 
     return (
@@ -645,7 +661,50 @@ const MapToolsPanel = ({ activeTab, setActiveTab, onClose, onAddLayer, layers, p
                 </button>
             </div>
             <div className="panel-content">
-                {getContent()}
+                {/* Use display: none to preserve component state while switching tabs */}
+                <div style={{ display: activeTab === 'layers' ? 'block' : 'none' }}>
+                    <LayersContent onAddLayer={onAddLayer} layers={layers} onEnterCatalog={() => setActiveTab('catalog')} />
+                </div>
+
+                <div style={{ display: activeTab === 'catalog' ? 'block' : 'none' }}>
+                    <CatalogContent
+                        onSelectItem={handleSelectItemFromCatalog}
+                        selectionMode={selectionMode}
+                        onBack={selectionMode ? () => setActiveTab(selectionMode.startsWith('gp-') ? 'geoprocessing' : 'query') : null}
+                    />
+                </div>
+
+                <div style={{ display: activeTab === 'geoprocessing' ? 'block' : 'none' }}>
+                    <GeoprocessingContent
+                        inputDataset={gpInputDataset}
+                        maskDataset={gpMaskDataset}
+                        onEnterSelectionMode={handleEnterSelectionMode}
+                    />
+                </div>
+
+                <div style={{ display: activeTab === 'query' ? 'block' : 'none' }}>
+                    <QueryContent
+                        targetDataset={targetDataset}
+                        joinDataset={joinDataset}
+                        onEnterSelectionMode={handleEnterSelectionMode}
+                        queryName={queryName}
+                        setQueryName={setQueryName}
+                        showAdvanced={showAdvanced}
+                        setShowAdvanced={setShowAdvanced}
+                        joinType={joinType}
+                        setJoinType={setJoinType}
+                        joinOp={joinOp}
+                        setJoinOp={setJoinOp}
+                        matchOption={matchOption}
+                        setMatchOption={setMatchOption}
+                        onCreateQuery={handleCreateQuery}
+                        history={queryHistory}
+                    />
+                </div>
+
+                {!['layers', 'catalog', 'geoprocessing', 'query'].includes(activeTab) && (
+                    <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>Select a tool to begin</div>
+                )}
             </div>
         </div>
     );
